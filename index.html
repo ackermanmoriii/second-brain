@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Personal Gemini Architect (v2.2 - Responsive)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --sidebar-bg: rgba(30, 41, 59, 0.95); /* کمی تیره‌تر برای خوانایی بهتر */
+            --chat-bg: rgba(15, 23, 42, 0.8);
+            --accent: #3b82f6;
+            --accent-glow: #60a5fa;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+            --sidebar-width: 300px; /* عرض استاندارد */
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: var(--accent) var(--bg-color); }
+        body { font-family: 'Vazirmatn', sans-serif; background-color: var(--bg-color); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; background-image: radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.15) 0%, transparent 20%); }
+
+        /* --- Sidebar Improvements --- */
+        aside { 
+            width: var(--sidebar-width); 
+            min-width: var(--sidebar-width);
+            background: var(--sidebar-bg); 
+            backdrop-filter: blur(12px); 
+            border-left: var(--glass-border); 
+            display: flex; 
+            flex-direction: column; 
+            padding: 20px; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            z-index: 50; 
+            position: relative;
+            height: 100vh;
+            overflow-y: auto; /* اسکرول داخلی */
+            overflow-x: hidden;
+        }
+        
+        aside.collapsed {
+            width: 0;
+            min-width: 0;
+            padding: 0;
+            border: none;
+            opacity: 0;
+            pointer-events: none; /* جلوگیری از کلیک وقتی بسته است */
+        }
+
+        /* Toggle Button Layout Fix */
+        .toggle-sidebar-btn {
+            position: absolute;
+            top: 20px;
+            right: calc(var(--sidebar-width) + 20px); /* فاصله دینامیک */
+            background: rgba(30, 41, 59, 0.8);
+            color: white;
+            border: var(--glass-border);
+            border-radius: 8px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 60;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .toggle-sidebar-btn.closed {
+            right: 20px; /* چسبیدن به راست وقتی بسته است */
+            background: var(--accent);
+        }
+
+        .logo { 
+            font-size: 1.4rem; 
+            font-weight: bold; 
+            color: var(--accent); 
+            margin-bottom: 25px; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            flex-shrink: 0; /* جلوگیری از جمع شدن لوگو */
+        }
+        
+        /* Panel Sections Cleanup */
+        .panel-section { 
+            margin-bottom: 20px; 
+            background: rgba(255,255,255,0.03); 
+            padding: 15px; 
+            border-radius: 12px; 
+            border: var(--glass-border);
+            /* Flex Column برای جلوگیری از روی هم افتادن */
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+        }
+
+        .panel-title { 
+            font-size: 0.85rem; 
+            color: var(--text-muted); 
+            margin-bottom: 5px; 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            font-weight: 700;
+        }
+        
+        /* Input/Button Fixes */
+        input, select, button { 
+            width: 100%; 
+            padding: 12px; /* افزایش ارتفاع برای لمس راحت‌تر */
+            border-radius: 8px; 
+            border: none; 
+            outline: none; 
+            font-family: inherit; 
+            margin-bottom: 0; /* مارجین توسط gap پدر کنترل می‌شود */
+        }
+        
+        input, select { background: rgba(0,0,0,0.3); color: white; border: 1px solid rgba(255,255,255,0.1); }
+        button { cursor: pointer; transition: all 0.2s; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        
+        .category-wrapper { display: flex; gap: 8px; width: 100%; }
+        .category-wrapper select { flex: 1; }
+        .category-wrapper button { width: 45px; flex-shrink: 0; background: rgba(255,255,255,0.1); color: var(--accent); }
+
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover { background: var(--accent-glow); box-shadow: 0 0 15px rgba(59, 130, 246, 0.4); }
+        .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+        .btn-outline:hover { background: rgba(59, 130, 246, 0.1); }
+        .btn-purple { background: #8b5cf6; color: white; }
+        .btn-purple:hover { background: #a78bfa; box-shadow: 0 0 15px rgba(139, 92, 246, 0.4); }
+        
+        .file-upload-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; }
+        .file-upload-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; height: 100%; }
+        
+        /* Chat Area */
+        main { flex: 1; display: flex; flex-direction: column; position: relative; transition: margin 0.3s; height: 100%; }
+        
+        #chat-container { flex: 1; overflow-y: auto; padding: 20px 5%; display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth; padding-bottom: 20px; }
+        
+        .message { max-width: 85%; padding: 15px 20px; border-radius: 16px; line-height: 1.7; position: relative; animation: fadeIn 0.3s ease; word-wrap: break-word; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .message.user { align-self: flex-start; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; border-bottom-right-radius: 2px; margin-right: auto; }
+        .message.ai { align-self: flex-end; background: rgba(255, 255, 255, 0.05); border: var(--glass-border); border-bottom-left-radius: 2px; margin-left: auto; }
+        
+        .message-tools { position: absolute; bottom: -30px; left: 0; display: flex; gap: 10px; opacity: 0; transition: opacity 0.2s; padding: 5px; }
+        .message.ai:hover .message-tools { opacity: 1; }
+        .tool-btn { width: auto; padding: 5px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.9rem; }
+        .tool-btn:hover { color: var(--accent); }
+
+        .input-area { padding: 15px; background: rgba(15, 23, 42, 0.95); border-top: var(--glass-border); display: flex; gap: 10px; align-items: center; z-index: 40; }
+        textarea { flex: 1; background: rgba(255,255,255,0.05); border: var(--glass-border); border-radius: 12px; color: white; padding: 15px; resize: none; height: 60px; font-family: inherit; }
+        textarea:focus { border-color: var(--accent); }
+        
+        #send-btn { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        
+        .hidden { display: none; }
+        .status-badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-top: 5px; word-break: break-word; }
+        .status-success { color: #4ade80; background: rgba(74, 222, 128, 0.1); }
+        .status-error { color: #f87171; background: rgba(248, 113, 113, 0.1); }
+        .typing-indicator { font-style: italic; color: var(--text-muted); font-size: 0.8rem; margin-right: 20px; }
+        
+        .message.ai pre { background: #1e293b; padding: 10px; border-radius: 8px; overflow-x: auto; margin: 10px 0; direction: ltr; }
+        .message.ai code { font-family: monospace; background: rgba(255,255,255,0.1); padding: 2px 4px; border-radius: 4px; }
+        
+        /* --- Notifications & Insights UI --- */
+        #notification-area { position: fixed; top: 20px; left: 20px; z-index: 200; width: 300px; max-width: 90%; }
+        .insight-toast { background: rgba(139, 92, 246, 0.2); backdrop-filter: blur(10px); border: 1px solid #8b5cf6; color: #fff; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; align-items: center; gap: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .toast-content h4 { font-size: 0.9rem; color: #a78bfa; margin-bottom: 2px; }
+        .toast-content p { font-size: 0.8rem; opacity: 0.8; }
+        .toast-close { background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem; margin: 0; width: auto; padding: 0; }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 300; display: none; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: #1e293b; width: 500px; max-width: 95%; max-height: 85vh; border-radius: 16px; border: var(--glass-border); padding: 20px; display: flex; flex-direction: column; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+        .insight-list { overflow-y: auto; flex: 1; padding-right: 5px; }
+        .insight-item { background: rgba(255,255,255,0.03); padding: 10px; border-radius: 8px; margin-bottom: 8px; border-right: 3px solid #8b5cf6; }
+        .insight-date { font-size: 0.7rem; color: var(--text-muted); display: block; margin-top: 5px; }
+
+        /* --- RESPONSIVE MEDIA QUERIES (FIXES) --- */
+        @media (max-width: 768px) {
+            :root {
+                --sidebar-width: 100%; /* موبایل: تمام صفحه */
+            }
+
+            /* سایدبار روی محتوا می افتد */
+            aside {
+                position: fixed;
+                right: 0;
+                top: 0;
+                height: 100%;
+                z-index: 100; /* بالاتر از همه چیز */
+                border-left: none;
+                width: 85%; /* یکم فضا خالی میذاریم که معلوم بشه overlay هست */
+                max-width: 320px;
+                box-shadow: -5px 0 20px rgba(0,0,0,0.5);
+                transform: translateX(0);
+            }
+
+            aside.collapsed {
+                transform: translateX(100%); /* اسلاید به بیرون */
+                width: 85%; /* عرض حفظ شود برای انیمیشن */
+                opacity: 1; /* اوپاسیتی نه، با ترنسلیت مخفی میکنیم */
+            }
+
+            /* دکمه تاگل روی هدر موبایل */
+            .toggle-sidebar-btn {
+                right: 20px !important; 
+                top: 15px;
+                z-index: 101; /* بالاتر از سایدبار */
+            }
+
+            /* وقتی سایدبار بازه، دکمه بره داخلش یا بچسبه بغلش */
+            .toggle-sidebar-btn:not(.closed) {
+                right: calc(85% + 10px) !important; /* دنبال کردن سایدبار */
+            }
+            
+            /* در موبایل، اگر سایدبار باز بود، روی صفحه تاریک شه */
+            body.sidebar-open::after {
+                content: '';
+                position: fixed; top:0; left:0; right:0; bottom:0;
+                background: rgba(0,0,0,0.5);
+                z-index: 90;
+            }
+
+            .message { max-width: 95%; }
+            #chat-container { padding: 20px 10px; }
+        }
+        
+    </style>
+</head>
+<body>
+
+    <div id="notification-area"></div>
+
+    <div id="insights-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-lightbulb"></i> بینش‌های استخراج شده</h3>
+                <button onclick="document.getElementById('insights-modal').classList.remove('active')" style="width:auto; background:none; color:white; padding:0;"><i class="fas fa-times fa-lg"></i></button>
+            </div>
+            <div id="insights-list" class="insight-list"></div>
+            <div style="margin-top: 15px; display:flex; gap:10px;">
+                <button class="btn-primary" id="download-insights-txt">دانلود TXT</button>
+                <button class="btn-outline" id="download-insights-json">دانلود JSON</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toggle-sidebar-btn" id="toggle-sidebar">
+        <i class="fas fa-bars"></i>
+    </div>
+
+    <aside id="sidebar">
+        <div class="logo"><i class="fas fa-brain"></i> Personal Gemini</div>
+
+        <div class="panel-section">
+            <div class="panel-title">تنظیمات اولیه</div>
+            <input type="password" id="api-key" placeholder="Google Gemini API Key">
+            <button class="btn-primary" id="save-key-btn"><i class="fas fa-save"></i> ذخیره کلید</button>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">آموزش (آپلود منابع)</div>
+            <div class="category-wrapper">
+                <select id="doc-category">
+                    <option value="general">عمومی</option>
+                    <option value="emotional">روابط عاطفی</option>
+                    <option value="financial">مدیریت مالی</option>
+                    <option value="legal">حقوقی و وکالت</option>
+                    <option value="management">مدیریت و بیزنس</option>
+                </select>
+                <button id="add-category-btn" title="افزودن"><i class="fas fa-plus"></i></button>
+            </div>
+            
+            <div class="file-upload-wrapper">
+                <button class="btn-outline"><i class="fas fa-cloud-upload-alt"></i> انتخاب فایل (PDF/TXT)</button>
+                <input type="file" id="file-input" accept=".txt, .pdf">
+            </div>
+            <div id="upload-status"></div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">تحلیل‌ها و بینش‌ها</div>
+            <button class="btn-purple" id="view-insights-btn"><i class="fas fa-eye"></i> مشاهده بینش‌ها</button>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">مدیریت حافظه</div>
+            <button class="btn-outline" id="export-btn"><i class="fas fa-file-export"></i> خروجی چت</button>
+            <button class="btn-outline" id="import-btn" onclick="document.getElementById('import-file').click()"><i class="fas fa-file-import"></i> بازیابی چت</button>
+            <input type="file" id="import-file" style="display:none" accept=".json">
+        </div>
+    </aside>
+
+    <main>
+        <div id="chat-container">
+            <div class="message ai">
+                سلام! 
+                <br>من دستیار هوشمند شما هستم. رابط کاربری اکنون <b>مرتب</b> و <b>ریسپانسیو</b> شده است.
+                <br>در موبایل منوی کناری به صورت کشویی باز می‌شود.
+            </div>
+        </div>
+        
+        <div id="typing-indicator" class="typing-indicator hidden">Gemini در حال تحلیل...</div>
+
+        <div class="input-area">
+            <textarea id="user-input" placeholder="سوال خود را بپرسید... (Shift+Enter خط جدید)"></textarea>
+            <button id="send-btn" class="btn-primary"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get, push, child } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        import { GoogleGenerativeAI } from "https://esm.run/@google/generative-ai";
+
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyDSxddXf7dmZgezL9FrUf4CSYwl8n4mxLs",
+            authDomain: "company-704e0.firebaseapp.com",
+            databaseURL: "https://company-704e0-default-rtdb.firebaseio.com",
+            projectId: "company-704e0",
+            storageBucket: "company-704e0.firebasestorage.app",
+            messagingSenderId: "587872524772",
+            appId: "1:587872524772:web:dec08315e8b5b21c680ff1",
+            measurementId: "G-PHLCDJZNEB"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // State
+        let geminiAPIKey = localStorage.getItem('gemini_key') || '';
+        let chatHistory = []; 
+        let summarizedContext = "";
+
+        // DOM
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const apiKeyInput = document.getElementById('api-key');
+        const saveKeyBtn = document.getElementById('save-key-btn');
+        const fileInput = document.getElementById('file-input');
+        const uploadStatus = document.getElementById('upload-status');
+        const typingIndicator = document.getElementById('typing-indicator');
+        
+        const sidebar = document.getElementById('sidebar');
+        const toggleSidebarBtn = document.getElementById('toggle-sidebar');
+        const addCategoryBtn = document.getElementById('add-category-btn');
+        const docCategorySelect = document.getElementById('doc-category');
+        const notificationArea = document.getElementById('notification-area');
+        const insightsModal = document.getElementById('insights-modal');
+        const viewInsightsBtn = document.getElementById('view-insights-btn');
+        const insightsList = document.getElementById('insights-list');
+
+        if(geminiAPIKey) apiKeyInput.value = geminiAPIKey;
+
+        // --- Sidebar Logic (Updated for Mobile) ---
+        toggleSidebarBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            toggleSidebarBtn.classList.toggle('closed');
+            document.body.classList.toggle('sidebar-open'); // For mobile overlay effect
+            
+            const icon = toggleSidebarBtn.querySelector('i');
+            if(sidebar.classList.contains('collapsed')) {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-chevron-left');
+                // Mobile specific logic if needed
+            } else {
+                icon.classList.remove('fa-chevron-left');
+                icon.classList.add('fa-bars');
+            }
+        });
+
+        // Close sidebar on mobile when clicking outside (on chat area)
+        document.addEventListener('click', (e) => {
+            if (window.innerWidth <= 768 && !sidebar.classList.contains('collapsed')) {
+                if (!sidebar.contains(e.target) && !toggleSidebarBtn.contains(e.target)) {
+                    sidebar.classList.add('collapsed');
+                    toggleSidebarBtn.classList.add('closed');
+                    document.body.classList.remove('sidebar-open');
+                    const icon = toggleSidebarBtn.querySelector('i');
+                    icon.classList.remove('fa-bars');
+                    icon.classList.add('fa-chevron-left');
+                }
+            }
+        });
+
+        addCategoryBtn.addEventListener('click', () => {
+            const newCat = prompt("نام دسته‌بندی جدید (انگلیسی):");
+            if(newCat && newCat.trim() !== "") {
+                const option = document.createElement("option");
+                option.value = newCat.toLowerCase().replace(/\s+/g, '_');
+                option.text = newCat;
+                docCategorySelect.add(option);
+                docCategorySelect.value = option.value;
+                alert(`دسته‌بندی ${newCat} اضافه شد.`);
+            }
+        });
+
+        saveKeyBtn.addEventListener('click', () => {
+            geminiAPIKey = apiKeyInput.value.trim();
+            localStorage.setItem('gemini_key', geminiAPIKey);
+            alert('API Key ذخیره شد!');
+        });
+
+        sendBtn.addEventListener('click', handleUserMessage);
+        
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                if(e.shiftKey) {
+                } else {
+                    e.preventDefault(); 
+                    handleUserMessage();
+                }
+            }
+        });
+
+        // --- Same Upload Logic ---
+        fileInput.addEventListener('change', async (e) => {
+            if (!geminiAPIKey) { alert('کلید API را وارد کنید'); return; }
+            const file = e.target.files[0];
+            if (!file) return;
+            const category = docCategorySelect.value;
+            uploadStatus.innerHTML = '<span class="status-badge">در حال پردازش...</span>';
+
+            try {
+                const fileId = file.name.replace(/[.#$/[\]]/g, '_'); 
+                const dbRef = ref(db);
+                const snapshot = await get(child(dbRef, `knowledge/${category}/${fileId}`));
+
+                if (snapshot.exists()) {
+                    uploadStatus.innerHTML = '<span class="status-badge status-error">منبع تکراری است!</span>';
+                    return;
+                }
+
+                let extractedText = "";
+                if (file.type === "application/pdf") {
+                    extractedText = await extractTextFromPDF(file);
+                } else {
+                    extractedText = await file.text();
+                }
+
+                if (extractedText.length < 50) throw new Error("متن خیلی کوتاه است.");
+
+                uploadStatus.innerHTML = '<span class="status-badge">هوش مصنوعی در حال مطالعه...</span>';
+
+                const genAI = new GoogleGenerativeAI(geminiAPIKey);
+                const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+                const prompt = `خلاصه سازی و استخراج نکات کلیدی متن زیر برای پایگاه دانش (${category}):\n${extractedText.substring(0, 30000)}`;
+                const result = await model.generateContent(prompt);
+                const knowledge = result.response.text();
+
+                await set(ref(db, `knowledge/${category}/${fileId}`), {
+                    fileName: file.name,
+                    content: knowledge,
+                    timestamp: Date.now()
+                });
+
+                if (category === 'emotional') {
+                     await set(ref(db, `knowledge/interpersonal/${fileId}`), {
+                        fileName: file.name,
+                        content: knowledge,
+                        refLink: `knowledge/emotional/${fileId}`
+                    });
+                }
+                uploadStatus.innerHTML = '<span class="status-badge status-success">ذخیره شد!</span>';
+            } catch (error) {
+                console.error(error);
+                uploadStatus.innerHTML = `<span class="status-badge status-error">${error.message}</span>`;
+            }
+        });
+
+        async function extractTextFromPDF(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+            let fullText = "";
+            const maxPages = Math.min(pdf.numPages, 20); 
+            for (let i = 1; i <= maxPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                fullText += textContent.items.map(item => item.str).join(" ") + "\n";
+            }
+            return fullText;
+        }
+
+        // --- Chat & Insights ---
+        async function handleUserMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+            addMessageToUI(text, 'user');
+            userInput.value = '';
+            typingIndicator.classList.remove('hidden');
+
+            if (!geminiAPIKey) {
+                addMessageToUI("لطفا API Key را وارد کنید.", 'ai');
+                typingIndicator.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const dbRef = ref(db);
+                const snapshot = await get(child(dbRef, `knowledge`));
+                let knowledgeBase = "";
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    Object.keys(data).forEach(cat => {
+                        Object.values(data[cat]).forEach(item => {
+                            if(item.content) knowledgeBase += `\n[${cat}]: ${item.content}\n`;
+                        });
+                    });
+                }
+
+                const genAI = new GoogleGenerativeAI(geminiAPIKey);
+                const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
+
+                const systemInstruction = `
+                تو یک دستیار شخصی همه کاره هستی.
+                پایگاه دانش: ${knowledgeBase.substring(0, 50000)}
+                خلاصه قبلی: ${summarizedContext}
+                
+                **دستورالعمل:**
+                1. پاسخ کاربر را بده.
+                2. **بینش:** اگر نکته روانشناختی، الگوی رفتاری یا موضوع مهمی راجع به کاربر کشف کردی، در آخر پاسخ با فرمت زیر بنویس:
+                   ||INSIGHT:عنوان:توضیحات||
+                `;
+
+                const chat = model.startChat({
+                    history: [
+                        { role: "user", parts: [{ text: systemInstruction }] },
+                        { role: "model", parts: [{ text: "اوکی." }] },
+                        ...chatHistory
+                    ]
+                });
+
+                const result = await chat.sendMessage(text);
+                let responseText = result.response.text();
+                const insightRegex = /\|\|INSIGHT:(.*?):(.*)\|\|/;
+                const match = responseText.match(insightRegex);
+                
+                if (match) {
+                    const insightTitle = match[1];
+                    const insightBody = match[2];
+                    responseText = responseText.replace(match[0], "").trim();
+                    const newInsightRef = push(child(dbRef, 'users/insights'));
+                    await set(newInsightRef, { title: insightTitle, description: insightBody, timestamp: Date.now() });
+                    showNotification(insightTitle, insightBody);
+                }
+
+                chatHistory.push({ role: "user", parts: [{ text: text }] });
+                chatHistory.push({ role: "model", parts: [{ text: responseText }] });
+                typingIndicator.classList.add('hidden');
+                addMessageToUI(responseText, 'ai');
+
+            } catch (error) {
+                typingIndicator.classList.add('hidden');
+                addMessageToUI(`خطا: ${error.message}`, 'ai');
+            }
+        }
+
+        function addMessageToUI(text, sender) {
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            div.innerHTML = marked.parse(text);
+            if (sender === 'ai') {
+                const toolsDiv = document.createElement('div');
+                toolsDiv.className = 'message-tools';
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'tool-btn';
+                copyBtn.innerHTML = '<i class="far fa-copy"></i>';
+                copyBtn.onclick = () => navigator.clipboard.writeText(text);
+                toolsDiv.appendChild(copyBtn);
+                div.appendChild(toolsDiv);
+            }
+            chatContainer.appendChild(div);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showNotification(title, body) {
+            const toast = document.createElement('div');
+            toast.className = 'insight-toast';
+            toast.innerHTML = `
+                <div style="font-size:1.5rem;"><i class="fas fa-lightbulb"></i></div>
+                <div class="toast-content"><h4>بینش جدید!</h4><p>${title}</p></div>
+                <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+            `;
+            notificationArea.appendChild(toast);
+            setTimeout(() => { if(toast.parentElement) toast.remove(); }, 10000);
+        }
+
+        // --- Insights Modal Logic ---
+        viewInsightsBtn.addEventListener('click', async () => {
+            insightsModal.classList.add('active');
+            insightsList.innerHTML = '<p style="text-align:center;">در حال بارگذاری...</p>';
+            const dbRef = ref(db);
+            const snapshot = await get(child(dbRef, `users/insights`));
+            insightsList.innerHTML = '';
+            
+            if (snapshot.exists()) {
+                const insights = [];
+                snapshot.forEach(c => {
+                    const val = c.val();
+                    insights.push(val);
+                    const d = document.createElement('div');
+                    d.className = 'insight-item';
+                    d.innerHTML = `<div style="font-weight:bold;color:#a78bfa;">${val.title}</div><div>${val.description}</div><span class="insight-date">${new Date(val.timestamp).toLocaleString('fa-IR')}</span>`;
+                    insightsList.appendChild(d);
+                });
+                document.getElementById('download-insights-json').onclick = () => downloadFile(JSON.stringify(insights,null,2), 'insights.json', 'application/json');
+                document.getElementById('download-insights-txt').onclick = () => {
+                    let txt = insights.map(i => `عنوان: ${i.title}\nتوضیح: ${i.description}\n---\n`).join('');
+                    downloadFile(txt, 'insights.txt', 'text/plain');
+                };
+            } else {
+                insightsList.innerHTML = '<p style="text-align:center;">بینشی یافت نشد.</p>';
+            }
+        });
+
+        function downloadFile(content, fileName, mimeType) {
+            const a = document.createElement("a");
+            const file = new Blob([content], {type: mimeType});
+            a.href = URL.createObjectURL(file);
+            a.download = fileName;
+            a.click();
+        }
+
+        document.getElementById('export-btn').addEventListener('click', () => {
+            downloadFile(JSON.stringify(chatHistory), 'gemini-session.json', 'application/json');
+        });
+        
+        document.getElementById('import-file').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+                const importedHistory = JSON.parse(event.target.result);
+                if (!geminiAPIKey) return alert('API Key نیاز است');
+                uploadStatus.innerHTML = 'خلاصه سازی...';
+                const genAI = new GoogleGenerativeAI(geminiAPIKey);
+                const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+                const res = await model.generateContent(`خلاصه کن: ${JSON.stringify(importedHistory)}`);
+                summarizedContext = res.response.text();
+                chatContainer.innerHTML = '';
+                addMessageToUI(`**بازیابی شد.**\nخلاصه: ${summarizedContext}`, 'ai');
+                uploadStatus.innerHTML = '';
+            };
+            reader.readAsText(file);
+        });
+
+    </script>
+</body>
+</html>
